@@ -1,0 +1,62 @@
+◯リスト1.2
+-----------
+print('Hello Colaboratory!')
+-----------
+
+
+◯リスト1.3
+-----------
+!pip install ColabTurtle
+-----------
+
+
+◯リスト1.4
+-----------
+!uname -a
+-----------
+
+
+◯テキストに入力
+-----------
+ColabTurtleをインストールします。
+-----------
+
+
+◯リスト1.5
+-----------
+from ColabTurtle.Turtle import *
+#描画の設定
+initializeTurtle(initial_speed=10)
+color('red')
+bgcolor('white')
+width(1)
+x0 = pos()[0]
+y0 = pos()[1]
+#タートルを動かす
+while True:
+    forward(200)
+    left(170)
+    if abs((pos()[0]-x0)**2 + (pos()[1]-y0)**2) < 1: break
+-----------
+
+
+◯catコマンド（マイドライブにTSdata.csvを設置したうえで実行）
+----------
+!cat /content/drive/MyDrive/TSdata.csv
+----------
+
+
+◯リスト1.6
+-----------
+with open('/content/drive/MyDrive/TSdata.csv') as f:
+    while True:
+        line = f.readline().rstrip()
+        if line == '': break
+        print(line.split(','))
+-----------
+
+
+◯catコマンド（セッションストレージへのアクセス）
+----------
+!cat 'TSdata.csv'
+----------

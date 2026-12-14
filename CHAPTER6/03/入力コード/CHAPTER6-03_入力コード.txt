@@ -1,0 +1,209 @@
+◯リスト6.14（途中で再起動を要求された場合は再起動してください）
+-----------
+!pip install scikit-learn==1.4
+!pip install py-feat
+-----------
+
+
+◯リスト6.15
+-----------
+from google.colab import drive
+drive.mount('/content/drive')
+-----------
+
+
+◯リスト6.16
+-----------
+import cv2
+import os
+
+def save_frames(video_path, step_sec, dir_path, basename, ext='jpg'):
+    cap = cv2.VideoCapture(video_path)
+
+    # 動画ファイルを開けないときはなにもしない
+    if not cap.isOpened():
+        return
+
+    # 画像を保存するフォルダを作る
+    os.makedirs(dir_path, exist_ok=True)
+    base_path = os.path.join(dir_path, basename)
+
+    # 各種パラメータの計算
+    digit = len(str(int(cap.get(cv2.CAP_PROP_FRAME_COUNT))))
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    fps_inv = 1 / fps
+    sec = step_sec
+
+    while True:
+        n = round(fps * sec)
+        # フレーム番号を指定し画像を読み込む
+        cap.set(cv2.CAP_PROP_POS_FRAMES, n)
+        ret, frame = cap.read()
+        if ret:
+            cv2.imwrite(f'{base_path}_{str(n).zfill(digit)}_{(n * fps_inv):.2f}.{ext}', frame)
+        else:
+            # 読み出せなくなったら終了
+            return
+        sec += step_sec
+-----------
+
+
+◯リスト6.17（/content/drive/MyDrive/FacialExpAnalysis/video.mp4に元動画を置き, FacialExpAnalysis/frames/としてアウトプット画像を出力するためのフォルダの用意を仮定しています）
+-----------
+INTERVAL_SEC = 60
+
+save_frames('/content/drive/MyDrive/FacialExpAnalysis/video.mp4',
+            INTERVAL_SEC,
+            '/content/drive/MyDrive/FacialExpAnalysis/frames/',
+            'frame', 'png')
+-----------
+
+
+◯リスト6.18
+-----------
+from feat import Detector
+
+detector = Detector(
+    face_model='retinaface',
+    landmark_model='mobilefacenet',
+    au_model='xgb',
+    emotion_model='resmasknet',
+    facepose_model='img2pose',
+)
+-----------
+
+
+◯リスト6.19
+-----------
+import glob
+
+files = glob.glob('/content/drive/MyDrive/FacialExpAnalysis/frames/*')
+print(files)
+-----------
+
+
+◯リスト6.20
+-----------
+import pandas as pd
+
+frame = 0
+max_faces = 0
+dfs = []
+for image in files:
+    # 顔を検出して結果を描画する
+    face_prediction = detector.detect_image(image)
+    face_prediction.plot_detections(au_barplot=False, poses=True)
+
+    # 必要な項目をコピーし、x、y、frameなどを追加
+    df = face_prediction[['anger', 'disgust', 'fear',
+                          'happiness', 'sadness', 'surprise', 'neutral',
+                          'FaceRectX', 'FaceRectY',
+                          'FaceRectWidth', 'FaceRectHeight']].copy()
+    df['x'] = face_prediction['FaceRectX']+face_prediction['FaceRectWidth']/2
+    df['y'] = face_prediction['FaceRectY']+face_prediction['FaceRectHeight']/2
+    df['frame'] = frame
+    # 作成したデータフレームをリストに保存
+    dfs.append(df)
+
+    # フレームを更新、顔の最大個数も上回れば更新する
+    frame += 1
+    num_faces = len(df)
+    if max_faces < num_faces:
+        max_faces = num_faces
+
+# すべてのデータフレームを1個にまとめる
+all_faces = pd.concat(dfs).reset_index()
+-----------
+
+
+◯リスト6.21
+-----------
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+
+sc = StandardScaler()
+# (x, y)の位置でクラスタリングする
+clustering_sc = sc.fit_transform(all_faces[['x','y']])
+kmeans = KMeans(n_clusters=max_faces, random_state=0)
+clusters = kmeans.fit(clustering_sc)
+
+all_faces['cluster_no'] = clusters.labels_
+-----------
+
+
+◯データフレームを表示
+-----------
+all_faces
+-----------
+
+
+◯リスト6.22
+-----------
+all_faces[['x', 'y', 'cluster_no']].plot.scatter(x='x', y='y',
+                                                 c='cluster_no', cmap='rainbow')
+-----------
+
+
+◯リスト6.23
+-----------
+def face_rect(face):
+    index = int(face['index'])
+    frame = int(face['frame'])
+    dfx = dfs[frame][index:index+1][['FaceRectX', 'FaceRectY', 
+                                     'FaceRectWidth', 'FaceRectHeight']]
+    return dfx.iloc[0].apply(int)
+-----------
+
+
+◯リスト6.24
+-----------
+from PIL import Image
+
+def crop_image(frame_file, rectangle, dir_path, filename):
+    os.makedirs(dir_path, exist_ok=True)
+    file_path = os.path.join(dir_path, filename)
+    im = Image.open(frame_file)
+    rect = rectangle.to_dict()
+    ulx = rect['FaceRectX']; uly = rect['FaceRectY']
+    lrx = rect['FaceRectX'] + rect['FaceRectWidth']
+    lry = rect['FaceRectY'] + rect['FaceRectHeight']
+    # 画像を切り出し保存
+    im_crop = im.crop((ulx, uly, lrx, lry))
+    im_crop.save(file_path)
+-----------
+
+
+◯リスト6.25
+-----------
+for face_tuple in all_faces.iterrows():
+    face = face_tuple[1]
+    frame_no = int(face['frame'])
+    cluster_no = int(face['cluster_no'])
+    frame_file = files[frame_no]
+    rectangle = face_rect(face)
+    dir_path = f'/content/drive/MyDrive/FacialExpAnalysis/faces/{cluster_no}/'
+    filename = f'image{frame_no}.png'
+    crop_image(frame_file, rectangle, dir_path, filename)
+-----------
+
+
+◯リスト6.26
+-----------
+from matplotlib import colormaps as cm
+
+def show_graph(face_no):
+    cmap = cm.get_cmap('Set1')
+    # 指定した顔番号の顔データ行を抽出
+    df = all_faces[all_faces['cluster_no'] == face_no]
+    # 感情に関するカラムを抽出
+    df = df[['frame','anger','disgust','fear','happiness', 'sadness','surprise','neutral']]
+    # 積み上げ棒グラフを描画
+    df.plot.bar(x='frame', stacked=True, cmap=cmap).legend(bbox_to_anchor=(1.0, 1.0))
+-----------
+
+
+◯リスト6.27
+-----------
+for n in range(max_faces):
+    show_graph(n)
+-----------

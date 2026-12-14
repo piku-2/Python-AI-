@@ -1,0 +1,65 @@
+◯リスト5.3
+-----------
+# langchainのインストール
+!pip install langchain langchain_community
+
+# ベクトルデータベース chroma のインストール
+!pip install langchain_chroma
+
+# ollamaを使ってLLMを利用
+!pip install langchain_ollama
+
+# Sentence-Transformerとlangchain-huggingfaceを利用
+!pip install sentence_transformers langchain-huggingface
+-----------
+
+
+◯リスト5.4
+-----------
+!curl -fsSL https://ollama.com/install.sh | sh
+-----------
+
+
+◯リスト5.5
+-----------
+import os
+
+# LD_LIBRARY_PATHをシステムのNVIDIAライブラリにセットしておく
+os.environ.update({'LD_LIBRARY_PATH': '/usr/lib64-nvidia'})
+-----------
+
+
+◯リスト5.6
+-----------
+!nohup ollama serve &
+-----------
+
+
+◯リスト5.7
+-----------
+!ollama pull qwen2:7b
+-----------
+
+
+◯リスト5.8
+-----------
+import ollama
+response = ollama.chat(model='qwen2:7b',
+    messages=[
+        {'role': 'user',
+         'content': '日本でお勧めの観光地を5つあげてください。'},
+    ])
+print(response['message']['content'])
+-----------
+
+
+◯別の問い
+-----------
+import ollama
+response = ollama.chat(model='qwen2:7b',
+    messages=[
+        {'role': 'user',
+         'content': '中央大学国際情報学部の教授を5 名あげてください。'},
+    ])
+print(response['message']['content'])
+-----------

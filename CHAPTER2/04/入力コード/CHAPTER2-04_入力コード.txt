@@ -1,0 +1,143 @@
+◯リスト2.10
+-----------
+from sklearn.datasets import load_iris
+import seaborn as sns
+
+iris_dataset = sns.load_dataset('iris')
+sns.pairplot(iris_dataset, hue='species', palette='husl')
+-----------
+
+
+◯リスト2.11
+-----------
+len(iris_dataset)
+-----------
+
+
+◯リスト2.12
+-----------
+from sklearn.svm import LinearSVC
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.datasets import load_iris
+from sklearn.metrics import accuracy_score
+
+# データセットのロードと準備
+X, y = load_iris(return_X_y=True)
+X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0)
+pipe = make_pipeline(StandardScaler(),
+                     LinearSVC(random_state=0, dual='auto', tol=1e-5))
+# 学習と評価
+pipe.fit(X_train, y_train)
+accuracy_score(pipe.predict(X_test), y_test)
+-----------
+
+
+◯リスト2.13
+-----------
+pipe.predict(X_test)
+-----------
+
+
+◯リスト2.14
+-----------
+from sklearn.decomposition import PCA
+from sklearn.datasets import load_iris
+import seaborn as sns
+import pandas as pd
+
+# データのロードと主成分への変換
+X, y = load_iris(return_X_y=True)
+pca = PCA(n_components=2)
+pca.fit(X)
+X_pca = pca.transform(X)
+
+# データフレームの準備
+df = pd.DataFrame(data=X_pca, columns=['c1', 'c2'])
+name = ['setosa', 'versicolor', 'virginica']
+df['species'] = y
+df['species'] = df['species'].apply(lambda x: name[x])
+
+# 散布図の描画
+sns.scatterplot(data=df, x='c1', y='c2', hue='species', palette='husl')
+-----------
+
+
+◯リスト2.15
+-----------
+import pandas as pd
+from sklearn.datasets import make_classification
+(data, label) = make_classification(n_samples=1000,
+                    n_features=2, n_classes=2,
+                    n_informative=2, n_redundant=0, random_state=133)
+# データフレームの用意と散布図の描画
+df = pd.DataFrame({'x1':[d[0] for d in data],
+                   'x2':[d[1] for d in data],
+                   'label':label})
+df.plot.scatter(x='x1', y='x2', c=df['label'].map({0:'blue', 1:'red'}), s=5)
+-----------
+
+
+◯リスト2.16
+-----------
+from sklearn.svm import LinearSVC
+from sklearn.metrics import accuracy_score
+
+clf = LinearSVC(random_state=0, dual='auto', tol=1e-5)
+clf.fit(data, label)
+accuracy_score(clf.predict(data), label)
+-----------
+
+
+◯リスト2.17
+-----------
+from mlxtend.plotting import plot_decision_regions
+
+plot_decision_regions(data, label, clf=clf)
+-----------
+
+
+◯リスト2.18
+-----------
+from sklearn.svm import NuSVC
+
+clf = NuSVC(nu=0.1, random_state=0)
+clf.fit(data, label)
+accuracy_score(clf.predict(data), label)
+-----------
+
+
+◯リスト2.19
+-----------
+plot_decision_regions(data, label, clf=clf)
+-----------
+
+
+◯リスト2.20
+-----------
+from sklearn.svm import SVC
+
+clf = SVC(gamma=0.1, random_state=0)
+clf.fit(data, label)
+accuracy_score(clf.predict(data), label)
+-----------
+
+
+◯リスト2.21
+-----------
+plot_decision_regions(data, label, clf=clf)
+-----------
+
+
+◯リスト2.22
+-----------
+clf = SVC(gamma=2.0, random_state=0)
+clf.fit(data, label)
+accuracy_score(clf.predict(data), label)
+-----------
+
+
+◯リスト2.23
+-----------
+plot_decision_regions(data, label, clf=clf)
+-----------

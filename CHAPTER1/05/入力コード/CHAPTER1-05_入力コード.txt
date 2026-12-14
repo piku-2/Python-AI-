@@ -1,0 +1,94 @@
+◯リスト1.7
+-----------
+def hello():
+    print('Hello world!\n')
+-----------
+
+◯リスト1.8
+-----------
+from hoge.fuga import hello
+-----------
+
+◯図1.41
+-----------
+hello()
+-----------
+
+-----------
+from hoge.fuga import hello
+-----------
+
+-----------
+hello()
+-----------
+
+
+◯リスト1.9
+-----------
+def hello():
+    print('Hello world!\n')
+
+def goodbye():
+    print('Goodbye world!\n')
+-----------
+
+
+◯リスト1.10
+-----------
+import hoge.fuga
+-----------
+
+
+◯リスト1.11
+-----------
+import hoge.fuga as fga
+-----------
+
+
+◯図1.43
+-----------
+import hoge.fuga
+-----------
+
+-----------
+hoge.fuga.hello()
+-----------
+
+-----------
+hoge.fuga.goodbye()
+-----------
+
+-----------
+from hoge.fuga import hello, goodbye
+-----------
+
+-----------
+hello()
+-----------
+
+-----------
+goodbye()
+-----------
+
+
+◯図1.44
+-----------
+from hoge.fuga import *
+-----------
+
+-----------
+from hoge.piyo import *
+-----------
+
+-----------
+hello()
+-----------
+
+-----------
+from hoge.fuga import *
+-----------
+
+-----------
+hello()
+-----------
+

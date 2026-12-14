@@ -1,0 +1,84 @@
+◯リスト5.9
+-----------
+response = ollama.chat(model='qwen2:7b',
+    messages=[
+        {'role': 'user',
+         'content': 'カプコンのコンシューマゲーム開発の動向について教えてください。'},
+    ])
+print(response['message']['content'])
+-----------
+
+
+◯リスト5.10
+-----------
+!wget https://www.capcom.co.jp/ir/data/pdf/result/2025/2nd/result_2025_2nd_01.pdf
+-----------
+
+
+◯リスト5.11
+-----------
+!pip install PyMuPDF
+-----------
+
+
+◯リスト5.12
+-----------
+from langchain_community.vectorstores.chroma import Chroma
+from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_community.document_loaders import PyMuPDFLoader
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+# PDF読み込み
+loader = PyMuPDFLoader('result_2025_2nd_01.pdf')
+documents = loader.load()
+
+# Chunk化
+text_splitter = RecursiveCharacterTextSplitter(
+    chunk_size=256,
+    chunk_overlap=0,
+)
+chunks = text_splitter.split_documents(documents)
+
+# ベクトル化を行うSentence-BERTモデルのロード
+embeddings_model = HuggingFaceEmbeddings(
+    model_name='intfloat/multilingual-e5-base',
+    model_kwargs={'device': 'cuda:0'}
+)
+
+# データベース化して保存
+vectorstore = Chroma.from_documents(
+    documents=chunks,
+    embedding=embeddings_model,
+    collection_name='Sentence-BERT',
+    persist_directory='sbert_db'
+)
+-----------
+
+
+◯リスト5.13
+-----------
+from langchain_ollama import OllamaLLM
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.runnables import RunnablePassthrough
+
+llm = OllamaLLM(model='qwen2:7b')
+
+message = """
+以下のコンテキストを考慮して、質問に答えてください。
+{question}
+
+コンテキスト:
+{context}
+"""
+
+prompt = ChatPromptTemplate.from_messages([('user', message)])
+
+# コンテキストデータの上位3個を取ってくる
+retriever = vectorstore.as_retriever(search_kwargs={'k': 3})
+
+rag_chain = {'context': retriever,
+             'question': RunnablePassthrough()} | prompt | llm
+
+response = rag_chain.invoke('カプコンのコンシューマゲーム開発の動向について教えてください。')
+print(response)
+-----------

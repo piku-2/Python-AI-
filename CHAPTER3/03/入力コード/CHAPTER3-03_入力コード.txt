@@ -1,0 +1,174 @@
+◯リスト3.5
+-----------
+# 学習データ
+train_data_loader = DataLoader(
+    MNIST(data_folder,
+          train=True,
+          download=True,
+          transform=transforms.ToTensor()),
+    batch_size=BATCH_SIZE, shuffle=True)
+
+# 検証データ
+test_data_loader = DataLoader(
+    MNIST(data_folder,
+          train=False,
+          download=True,
+          transform=transforms.ToTensor()),
+    batch_size=BATCH_SIZE, shuffle=True)
+-----------
+
+
+◯リスト3.6
+-----------
+print(train_data_loader.dataset)
+print(test_data_loader.dataset)
+-----------
+
+
+◯リスト3.7
+-----------
+# ニューラルネットワークモデルの定義
+from torch.autograd import Variable
+import torch.nn as nn
+
+# 親クラスのnn.Moduleを継承しモデルを作成
+class MLP(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.layer1 = nn.Linear(28 * 28, 100)
+        self.layer2 = nn.Linear(100, 50)
+        self.layer3 = nn.Linear(50, 10)
+
+    def forward(self, input_data):
+        input_data = input_data.view(-1, 28 * 28)
+        input_data = self.layer1(input_data)
+        input_data = self.layer2(input_data)
+        input_data = self.layer3(input_data)
+        return input_data
+-----------
+
+
+◯リスト3.8
+-----------
+import torch.optim as optimizer
+
+# モデルの生成
+model = MLP()
+
+# 誤差項（クロスエントロピー）と最適化器（SGD, Stochastic Gradient Descent）
+lossResult = nn.CrossEntropyLoss()
+optimizer = optimizer.SGD(model.parameters(), lr=0.01)
+-----------
+
+
+◯リスト3.9
+-----------
+import torch
+
+# 検証した数と正解の数
+total = 0
+count_when_correct = 0
+
+for data in test_data_loader:
+    test_data, teacher_labels = data
+    results = model(Variable(test_data))
+    _, predicted = torch.max(results.data, 1)
+    total += teacher_labels.size(0)
+    count_when_correct += (predicted == teacher_labels).sum()
+
+rate = int(count_when_correct) / int(total)
+print(f'count_when_correct:{count_when_correct}')
+print(f'total:{total}')
+print(f'正解率:{count_when_correct} / {total} = {rate}')
+-----------
+
+
+◯リスト3.10
+-----------
+# 最大学習回数
+MAX_EPOCH = 4
+for epoch in range(MAX_EPOCH):
+    total_loss = 0.0
+    for i, data in enumerate(train_data_loader):
+        train_data, teacher_labels = data
+        train_data, teacher_labels = Variable(train_data), Variable(teacher_labels)
+
+        # 勾配情報をリセット
+        optimizer.zero_grad()
+        outputs = model(train_data)
+        loss = lossResult(outputs, teacher_labels)
+        loss.backward()
+
+        # 勾配を更新
+        optimizer.step()
+
+        # 誤差を積み上げる
+        total_loss += loss.data
+
+        if i % 2000 == 1999:
+            print(f'学習進捗:[{epoch+1}, {i+1}]', end='')
+            print(f'学習誤差(loss): {total_loss / 2000:.3f}')
+            total_loss = 0.0
+
+print('学習終了')
+-----------
+
+
+◯リスト3.9（同一コードを再使用）
+-----------
+import torch
+
+# 検証した数と正解の数
+total = 0
+count_when_correct = 0
+
+for data in test_data_loader:
+    test_data, teacher_labels = data
+    results = model(Variable(test_data))
+    _, predicted = torch.max(results.data, 1)
+    total += teacher_labels.size(0)
+    count_when_correct += (predicted == teacher_labels).sum()
+
+rate = int(count_when_correct) / int(total)
+print(f'count_when_correct:{count_when_correct}')
+print(f'total:{total}')
+print(f'正解率:{count_when_correct} / {total} = {rate}')
+-----------
+
+
+◯リスト3.11
+-----------
+# データの取得と検証
+test_iterator = iter(test_data_loader)
+test_data, teacher_labels = next(test_iterator)
+results = model(Variable(test_data))
+_, predicted_label = torch.max(results.data, 1)
+
+# 最初のデータを検証、画像を表示
+location = 0
+plt.imshow(test_data[location].numpy().reshape(28, 28),
+cmap='inferno', interpolation='bicubic')
+print('ラベル:', predicted_label[location])
+-----------
+
+
+◯リスト3.12
+-----------
+import torchvision
+from PIL import Image
+img = Image.open('/content/number.jpg')
+img = torchvision.transforms.functional.invert(img)
+test_data = torchvision.transforms.functional.to_tensor(img)
+test_data = torchvision.transforms.functional.resize(test_data, 28)
+-----------
+
+
+◯リスト3.13
+-----------
+results = model(Variable(test_data))
+_, predicted_label = torch.max(results.data, 1)
+location = 0
+plt.imshow(test_data[location].numpy().reshape(28, 28),
+cmap='inferno', interpolation='bicubic')
+print('ラベル:', predicted_label[location])
+-----------

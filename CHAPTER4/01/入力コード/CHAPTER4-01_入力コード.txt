@@ -1,0 +1,147 @@
+◯リスト4.1
+-----------
+from tensorflow.keras.datasets import mnist
+# データセットの準備
+(x_train, y_train), (x_test, y_test) = mnist.load_data()
+x_train, x_test = x_train / 255.0, x_test / 255.0
+-----------
+
+
+◯リスト4.2
+-----------
+x_train[:5]
+-----------
+
+
+◯リスト4.3
+-----------
+type(x_train)
+-----------
+
+
+◯リスト4.4
+-----------
+print(len(x_train))
+print(len(x_train[0]))
+print(len(x_train[0][0]))
+-----------
+
+
+◯教師データの確認
+-----------
+y_train[:5]
+-----------
+
+
+
+◯リスト4.5
+-----------
+import matplotlib.pyplot as plt
+
+plt.figure(dpi=96)
+plt.imshow(x_train[0],interpolation='nearest',
+           vmin=0., vmax=1., cmap='Greys')
+-----------
+
+
+◯リスト4.6
+-----------
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Input, Flatten, Dense, Dropout
+
+model = Sequential([
+            Input(shape=(28, 28)),
+            Flatten(),
+            Dense(128, activation='relu'),
+            Dropout(0.2),
+            Dense(10)
+          ])
+-----------
+
+
+◯リスト4.7
+-----------
+x = Input(shape=(28, 28))
+x
+-----------
+
+
+◯リスト4.8
+-----------
+Flatten()(x)
+-----------
+
+
+◯リスト4.9
+-----------
+predictions = model(x_train[:1]).numpy()
+predictions
+-----------
+
+
+◯リスト4.10
+-----------
+from tensorflow.nn import softmax
+
+softmax(predictions).numpy()
+-----------
+
+
+◯リスト4.11
+-----------
+from tensorflow.keras.losses import SparseCategoricalCrossentropy
+
+loss_fn = SparseCategoricalCrossentropy(from_logits=True)
+loss_fn
+-----------
+
+
+◯リスト4.12
+-----------
+loss_fn(y_train[:1], predictions).numpy()
+-----------
+
+
+◯リスト4.13
+-----------
+model.compile(optimizer='adam', loss=loss_fn, metrics=['accuracy'])
+-----------
+
+
+◯リスト4.14
+-----------
+model.fit(x_train, y_train, epochs=5)
+-----------
+
+
+◯リスト4.15
+-----------
+model.evaluate(x_test, y_test)
+-----------
+
+
+◯リスト4.16
+-----------
+softmax(model(x_train[:1])).numpy()
+-----------
+
+
+◯リスト4.17
+-----------
+from tensorflow.keras.layers import Softmax
+
+probabilities = Sequential([model, Softmax()])
+-----------
+
+
+◯リスト4.18
+-----------
+probabilities(x_test[:5]).numpy()
+-----------
+
+
+◯テストデータのラベルの確認
+-----------
+y_test[:5]
+-----------
+
